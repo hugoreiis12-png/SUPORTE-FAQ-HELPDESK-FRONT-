@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Pacotes gerados para o Bubble
+dist-bubble/
+
+# Referencias visuais de terceiros e texto colado, so locais
+public/assets/aistudio/

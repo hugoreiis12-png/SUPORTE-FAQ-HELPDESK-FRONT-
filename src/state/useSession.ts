@@ -1,0 +1,72 @@
+import { useCallback, useEffect, useState } from 'react';
+import { MeDto } from '../api/dto';
+import { messageOf } from '../api/http';
+import { getMe } from '../api/sessionApi';
+import { UserProfile } from '../types/user';
+import { startSessionBridge } from './sessionBridge';
+
+export type SessionState =
+  | { status: 'connecting' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; user: UserProfile };
+
+const PHOTO_KEY_PREFIX = 'comprove_profile_photo_v1_';
+
+// A foto é preferência de quem vê (por usuário, neste navegador); o servidor não guarda foto.
+function readPhoto(userId: string): string | undefined {
+  try {
+    return window.localStorage.getItem(PHOTO_KEY_PREFIX + userId) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writePhoto(userId: string, photoUrl: string | undefined): void {
+  try {
+    if (photoUrl) window.localStorage.setItem(PHOTO_KEY_PREFIX + userId, photoUrl);
+    else window.localStorage.removeItem(PHOTO_KEY_PREFIX + userId);
+  } catch {
+    // Armazenamento bloqueado ou cheio: a foto vale só nesta sessão.
+  }
+}
+
+function toProfile(me: MeDto): UserProfile {
+  return {
+    id: me.userId,
+    name: me.name ?? me.userId,
+    email: me.email ?? '',
+    unit: me.unit ?? '',
+    isSupportAgent: me.isSupportAgent,
+    photoUrl: readPhoto(me.userId),
+  };
+}
+
+export function useSession() {
+  const [state, setState] = useState<SessionState>({ status: 'connecting' });
+
+  const connect = useCallback(async () => {
+    setState({ status: 'connecting' });
+    try {
+      await startSessionBridge();
+      setState({ status: 'ready', user: toProfile(await getMe()) });
+    } catch (error) {
+      setState({ status: 'error', message: messageOf(error) });
+    }
+  }, []);
+
+  useEffect(() => {
+    void connect();
+  }, [connect]);
+
+  const setPhoto = useCallback((photoUrl: string | undefined) => {
+    setState((prev) => {
+      if (prev.status !== 'ready') return prev;
+      writePhoto(prev.user.id, photoUrl);
+      return { status: 'ready', user: { ...prev.user, photoUrl } };
+    });
+  }, []);
+
+  return { state, retry: connect, setPhoto };
+}
+
+export type Session = ReturnType<typeof useSession>;
