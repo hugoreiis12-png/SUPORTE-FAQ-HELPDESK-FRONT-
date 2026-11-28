@@ -1,0 +1,25 @@
+<!-- Elemento reutilizável "atalhos suporte" (elemento HTML, "Run as iframe" desligado), visível só com usuário logado.
+     Troque __ADMIN__ pela expressão: Current User's permissões contains Administrador :formatted as text (sim / nao).
+     Admin vê FAQ e Help Desk; usuário comum vê só o FAQ. O acesso real ao Help Desk é validado pela API. -->
+<nav id="comprove-atalhos" data-admin="__ADMIN__" aria-label="Atalhos de suporte">
+  <a data-slug="faq" href="#" title="Central de FAQ" aria-label="Central de FAQ"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg></a>
+  <a data-slug="suporte_helpdesk" href="#" title="Help Desk" aria-label="Help Desk" hidden><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg></a>
+</nav>
+<style>
+#comprove-atalhos{position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;gap:10px}
+#comprove-atalhos a{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#2D6A45;color:#F9FAF5;box-shadow:0 4px 14px rgba(17,20,13,.25)}
+#comprove-atalhos a[hidden]{display:none}
+#comprove-atalhos a:hover,#comprove-atalhos a:focus-visible{background:#245a3a;outline:2px solid #F9FAF5;outline-offset:-4px}
+</style>
+<script>
+(function () {
+  var nav = document.getElementById('comprove-atalhos');
+  var version = window.location.pathname.match(/^\/(version-[^\/]+)(?=\/|$)/);
+  nav.querySelectorAll('a').forEach(function (link) {
+    var slug = link.getAttribute('data-slug');
+    if (slug === 'suporte_helpdesk') link.hidden = nav.getAttribute('data-admin') !== 'sim';
+    // Mantém a versão do app e os parâmetros da sessão (cpf, logado), como os menus do Comprove.
+    link.href = (version ? '/' + version[1] : '') + '/' + slug + window.location.search;
+  });
+})();
+</script>
