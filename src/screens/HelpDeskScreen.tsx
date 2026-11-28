@@ -11,6 +11,7 @@ import { ImageLightbox, LightboxImage } from '../components/shell/ImageLightbox'
 import { ProfileModal } from '../components/shell/ProfileModal';
 import { AccessDeniedNotice, SessionGate } from '../components/shell/SessionGate';
 import { ToastBanner } from '../components/shell/ToastBanner';
+import { openBubblePage } from '../state/bubbleNavigation';
 import { useProfileActions } from '../state/useProfileActions';
 import { useSession } from '../state/useSession';
 import { useSupportTickets } from '../state/useSupportTickets';
@@ -33,9 +34,8 @@ export function HelpDeskScreen() {
   // Aberta por padrão no desktop; no celular é uma gaveta que começa fechada.
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
 
-  // Ponto único de redirecionamento. No Bubble será trocado pela navegação real para a página `screen.slug`.
   const handleNavigateToScreen = (screen: ComproveScreen) => {
-    toast.notify(`Redirecionamento para "${screen.label}" (${screen.slug}) será ligado no Bubble.`);
+    if (!openBubblePage(screen)) toast.notify(`"${screen.label}" só abre com o Help Desk dentro do Comprove.`);
   };
 
   if (session.state.status !== 'ready') {
