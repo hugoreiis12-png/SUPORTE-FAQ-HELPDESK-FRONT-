@@ -1,0 +1,44 @@
+<!-- No elemento HTML da tela (faq e suporte_helpdesk), no início do conteúdo. "Run as iframe" desligado
+     e token vazio. A URL da API é o apiUrl do COMPROVE_CONFIG. Requer no Bubble: botão com ID comprove-session-btn e um
+     workflow "clicked" que cria um HelpDeskSessao e roda: window.comproveSessionCreated('<Result of step 1's unique id>').
+     Logout: botão com ID comprove-logout-btn e um workflow "clicked" com Log the user out + Go to page index. -->
+<style>#comprove-session-btn,#comprove-logout-btn{opacity:0 !important;pointer-events:none !important}</style>
+<script>
+(function () {
+  var TIMEOUT_MS = 12000;
+  var pending = null;
+  if (window.comproveSessionCreated) return;
+
+  // O front repete o pedido a cada segundo: só uma sessão é criada por vez.
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin) return;
+    var type = (event.data || {}).type;
+    if (type === 'helpdesk:logout') {
+      var logout = document.getElementById('comprove-logout-btn');
+      if (logout) logout.click();
+      return;
+    }
+    if (type !== 'helpdesk:ready' && type !== 'helpdesk:token-request') return;
+    var button = document.getElementById('comprove-session-btn');
+    if (pending || !button) return;
+    pending = { target: event.source, timer: setTimeout(function () { pending = null; }, TIMEOUT_MS) };
+    button.click();
+  });
+
+  window.comproveSessionCreated = function (sessionId) {
+    var request = pending;
+    if (!request) return;
+    fetch(window.COMPROVE_CONFIG.apiUrl + '/api/v1/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: sessionId })
+    })
+      .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
+      .then(function (data) {
+        request.target.postMessage({ type: 'helpdesk:session', token: data.token }, window.location.origin);
+      })
+      .catch(function (error) { console.error('[comprove] sessão recusada', error); })
+      .then(function () { clearTimeout(request.timer); pending = null; });
+  };
+})();
+</script>
