@@ -3,11 +3,13 @@ import { setTokenProvider } from '../api/http';
 
 // Contrato com a página do Bubble (mensagens entre janelas da mesma origem):
 //   front -> host: { type: 'helpdesk:ready' } (1ª vez) | { type: 'helpdesk:token-request' } (renovar) | { type: 'helpdesk:logout' }
-//   host -> front: { type: 'helpdesk:session', token: '<JWT assinado pelo Bubble>' }
+//   host -> front: { type: 'helpdesk:session', token: '<JWT>' } | { type: 'helpdesk:session-denied' } (sem login no Bubble)
 const MSG_READY = 'helpdesk:ready';
 const MSG_TOKEN_REQUEST = 'helpdesk:token-request';
 const MSG_SESSION = 'helpdesk:session';
+const MSG_SESSION_DENIED = 'helpdesk:session-denied';
 const MSG_LOGOUT = 'helpdesk:logout';
+const LOGGED_OUT_MESSAGE = 'Você não está logado no Comprove. Entre novamente pelo menu do Comprove e abra o Help Desk.';
 
 const EXPIRY_MARGIN_MS = 30_000;
 const HANDSHAKE_TIMEOUT_MS = 15_000;
@@ -21,9 +23,14 @@ interface StoredToken {
   expiresAt: number;
 }
 
+interface Waiter {
+  resolve: (token: string) => void;
+  reject: (error: Error) => void;
+}
+
 let current: StoredToken | null = null;
 let started: Promise<void> | null = null;
-const waiters: Array<(token: string) => void> = [];
+const waiters: Waiter[] = [];
 
 function decodeExpiry(token: string): number {
   try {
@@ -37,7 +44,12 @@ function decodeExpiry(token: string): number {
 
 function accept(token: string): void {
   current = { token, expiresAt: decodeExpiry(token) };
-  waiters.splice(0).forEach((resolve) => resolve(token));
+  waiters.splice(0).forEach((waiter) => waiter.resolve(token));
+}
+
+function deny(): void {
+  current = null;
+  waiters.splice(0).forEach((waiter) => waiter.reject(new Error(LOGGED_OUT_MESSAGE)));
 }
 
 function isEmbedded(): boolean {
@@ -55,6 +67,7 @@ function onMessage(event: MessageEvent): void {
   if (event.origin !== window.origin) return;
   const data = event.data as { type?: string; token?: unknown } | null;
   if (data?.type === MSG_SESSION && typeof data.token === 'string') accept(data.token);
+  if (data?.type === MSG_SESSION_DENIED) deny();
 }
 
 // Repete o pedido a cada segundo: o Bubble pode ainda não ter registrado o ouvinte quando o front sobe.
@@ -65,10 +78,13 @@ function requestFromHost(type: string): Promise<string> {
       window.clearInterval(retry);
       reject(new Error('A sessão da Comprove não respondeu. Recarregue a página.'));
     }, HANDSHAKE_TIMEOUT_MS);
-    waiters.push((token) => {
+    const stop = () => {
       window.clearInterval(retry);
       window.clearTimeout(timeout);
-      resolve(token);
+    };
+    waiters.push({
+      resolve: (token) => { stop(); resolve(token); },
+      reject: (error) => { stop(); reject(error); },
     });
     postToHost(type);
   });
