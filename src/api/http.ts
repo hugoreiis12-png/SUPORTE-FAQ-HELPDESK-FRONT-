@@ -1,4 +1,5 @@
-// Cliente HTTP base. A URL vem de VITE_API_BASE_URL (build time); o token vem do Bubble via sessão.
+// Cliente HTTP base. A URL vem da página (Bubble) ou de VITE_API_BASE_URL (build); o token vem da sessão.
+import { hostApiUrl, isPreview, PREVIEW_MESSAGE } from './hostConfig';
 
 export class HelpDeskApiError extends Error {
   constructor(
@@ -14,6 +15,8 @@ export class HelpDeskApiError extends Error {
 export type TokenProvider = (forceRefresh?: boolean) => Promise<string>;
 
 const HTTP_UNAUTHORIZED = 401;
+const REQUEST_TIMEOUT_MS = 15_000;
+const UNAVAILABLE_MESSAGE = 'Serviço indisponível no momento. Tente novamente em instantes.';
 
 let tokenProvider: TokenProvider | null = null;
 
@@ -30,7 +33,7 @@ function devApiBase(): string | undefined {
 }
 
 function apiBase(): string {
-  const base = import.meta.env.VITE_API_BASE_URL || devApiBase();
+  const base = hostApiUrl() || import.meta.env.VITE_API_BASE_URL || devApiBase();
   if (!base) throw new Error('VITE_API_BASE_URL não configurada no build.');
   return base.replace(/\/$/, '');
 }
@@ -46,13 +49,18 @@ async function toApiError(response: Response): Promise<HelpDeskApiError> {
 }
 
 async function send(path: string, init: RequestInit, token: string): Promise<Response> {
-  return fetch(`${apiBase()}${path}`, {
+  const url = `${apiBase()}${path}`;
+  return fetch(url, {
     ...init,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  }).catch(() => {
+    throw new Error(UNAVAILABLE_MESSAGE);
   });
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (isPreview()) throw new Error(PREVIEW_MESSAGE);
   if (!tokenProvider) throw new Error('Sessão ainda não iniciada.');
   let response = await send(path, init, await tokenProvider());
   if (response.status === HTTP_UNAUTHORIZED) {

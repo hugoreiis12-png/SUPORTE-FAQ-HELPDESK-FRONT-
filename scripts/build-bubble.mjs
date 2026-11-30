@@ -87,6 +87,22 @@ const ESCAPES = [
   ['</script', `${ESCAPE_MARKER}/script`],
 ];
 
+// Ponte de sessão e logout com o Bubble: vai junto em todo build para não se perder ao colar um novo.
+const sessionHost = fs.readFileSync(path.join(root, 'bubble', 'session-host.html'), 'utf8');
+
+// Bloco editável no Bubble. Fica antes do carregador, na janela que hospeda o front.
+function configBlock() {
+  return `<script>
+// CONFIGURAÇÃO. Tudo aqui é visível para quem abrir a página: nunca coloque token nem chave de assinatura.
+window.COMPROVE_CONFIG = {
+  apiUrl: ${JSON.stringify(apiBaseUrl)},
+  token: "", // vazio: o token vem do login do Bubble (ponte de sessão abaixo)
+  carregarLista: true // false liga a prévia, sem servidor
+};
+</script>
+${sessionHost}`;
+}
+
 function wrapForBubble(page, document) {
   if (document.includes(ESCAPE_MARKER)) {
     throw new Error(`Documento já contém o marcador ${ESCAPE_MARKER}; escape ambíguo`);
@@ -96,7 +112,7 @@ function wrapForBubble(page, document) {
 
   const id = `comprove-${page}`;
   const restore = ESCAPES.map(([raw, escaped]) => `.split(${JSON.stringify(escaped)}).join(${JSON.stringify(raw)})`).join('');
-  return `<div id="${id}-host"></div>
+  return `${configBlock()}<div id="${id}-host"></div>
 <script type="text/plain" id="${id}-payload">${payload}</script>
 <script>
 (function () {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MeDto } from '../api/dto';
+import { isPreview, previewUser } from '../api/hostConfig';
 import { messageOf } from '../api/http';
 import { getMe } from '../api/sessionApi';
 import { UserProfile } from '../types/user';
@@ -30,6 +31,13 @@ export function writePhoto(userId: string, photoUrl: string | undefined): void {
   }
 }
 
+// Na prévia não há servidor: o usuário vem da configuração da página.
+async function loadUser(): Promise<MeDto> {
+  if (isPreview()) return previewUser();
+  await startSessionBridge();
+  return getMe();
+}
+
 function toProfile(me: MeDto): UserProfile {
   return {
     id: me.userId,
@@ -47,8 +55,7 @@ export function useSession() {
   const connect = useCallback(async () => {
     setState({ status: 'connecting' });
     try {
-      await startSessionBridge();
-      setState({ status: 'ready', user: toProfile(await getMe()) });
+      setState({ status: 'ready', user: toProfile(await loadUser()) });
     } catch (error) {
       setState({ status: 'error', message: messageOf(error) });
     }

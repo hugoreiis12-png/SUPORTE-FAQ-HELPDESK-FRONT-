@@ -43,7 +43,7 @@ export function HelpDeskScreen() {
   }
   if (!session.state.user.isSupportAgent) {
     return (
-      <AccessDeniedNotice badge={GATE_BADGE} message="O Help Desk é exclusivo do time de suporte da Comprove." />
+      <AccessDeniedNotice badge={GATE_BADGE} message="O Help Desk é exclusivo para administradores." />
     );
   }
 

@@ -1,4 +1,4 @@
-<!-- No elemento HTML da tela (faq e suporte_helpdesk), no início do conteúdo. "Run as iframe" desligado
+<!-- Embutida pelo build:bubble no elemento HTML da tela (faq e suporte_helpdesk). "Run as iframe" desligado
      e token vazio. A URL da API é o apiUrl do COMPROVE_CONFIG. Requer no Bubble: botão com ID comprove-session-btn e um
      workflow "clicked" que cria um HelpDeskSessao e roda: window.comproveSessionCreated('<Result of step 1's unique id>').
      Logout: botão com ID comprove-logout-btn e um workflow "clicked" com Log the user out + Go to page index. -->
@@ -28,7 +28,7 @@
   window.comproveSessionCreated = function (sessionId) {
     var request = pending;
     if (!request) return;
-    fetch(window.COMPROVE_CONFIG.apiUrl + '/api/v1/auth/session', {
+    fetch(window.COMPROVE_CONFIG.apiUrl.replace(/\/$/, '') + '/api/v1/auth/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sessionId: sessionId })

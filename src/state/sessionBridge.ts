@@ -1,3 +1,4 @@
+import { hostToken } from '../api/hostConfig';
 import { setTokenProvider } from '../api/http';
 
 // Contrato com a página do Bubble (mensagens entre janelas da mesma origem):
@@ -85,6 +86,11 @@ async function provideToken(forceRefresh = false): Promise<string> {
 }
 
 async function connect(): Promise<void> {
+  const fixedToken = hostToken();
+  if (fixedToken) {
+    setTokenProvider(async () => fixedToken);
+    return;
+  }
   window.addEventListener('message', onMessage);
   setTokenProvider(provideToken);
   if (current) return;

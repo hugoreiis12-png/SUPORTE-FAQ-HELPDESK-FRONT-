@@ -1,5 +1,6 @@
 import { FaqItem, NewFaqInput } from '../types/faq';
 import { AttachmentUploadDto, FaqDto, PagedDto, UpvoteDto } from './dto';
+import { isPreview } from './hostConfig';
 import { messageOf, postJson, request, uploadSigned } from './http';
 import { toFaqItem } from './mappers';
 import { fetchAllPages } from './paging';
@@ -19,6 +20,7 @@ const UPLOAD_ATTEMPTS = 3;
 const UPLOAD_RETRY_MS = 1_000;
 
 export async function listFaqs(): Promise<FaqSnapshot> {
+  if (isPreview()) return { items: [], upvotedIds: [] };
   const dtos = await fetchAllPages<FaqDto>((cursor) =>
     request<PagedDto<FaqDto>>(`/api/v1/faqs?pageSize=${FAQ_PAGE_SIZE}${cursor}`)
   );

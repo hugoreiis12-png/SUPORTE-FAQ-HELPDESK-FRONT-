@@ -84,6 +84,11 @@ function getResolutionDisplay(status: ResolutionStatus) {
   }
 }
 
+// Só há resposta assinada quando o suporte já publicou resolução ou contorno.
+function hasOfficialAnswer(status: ResolutionStatus) {
+  return status === 'Resolvido' || status === 'Solução de Contorno';
+}
+
 function formatDateBr(isoDate: string) {
   try {
     return new Intl.DateTimeFormat('pt-BR', {
@@ -358,7 +363,9 @@ export const FaqSplitPane: React.FC<FaqSplitPaneProps> = ({
                     Comprove · Suporte Operacional
                   </p>
                   <p className="tabular-nums text-[11px] text-[#5E6B60]">
-                    Assinado e revisado em {formatDateBr(activeItem.updatedAt)}
+                    {hasOfficialAnswer(activeItem.resolutionStatus)
+                      ? `Assinado e revisado em ${formatDateBr(activeItem.updatedAt)}`
+                      : 'Aguardando a resposta do suporte'}
                   </p>
                 </div>
               </div>

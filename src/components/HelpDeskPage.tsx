@@ -217,7 +217,8 @@ export const HelpDeskPage: React.FC<HelpDeskPageProps> = ({
   useEffect(() => {
     if (!activeTicket) return;
     setResolutionDraft(activeTicket.resolutionSummary ?? '');
-    setFaqTargetStatus(activeTicket.faqTargetStatus ?? 'Resolvido');
+    // Sem resposta publicada, o servidor devolve o status atual do FAQ (Pendente), que não serve de destino.
+    setFaqTargetStatus((activeTicket.resolutionSummary && activeTicket.faqTargetStatus) || 'Resolvido');
     setReplyText('');
     setIsInternalNote(false);
   }, [activeTicket?.id, activeTicket?.faqTargetStatus, activeTicket?.resolutionSummary]);
@@ -374,7 +375,7 @@ export const HelpDeskPage: React.FC<HelpDeskPageProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por protocolo (HD-...), título, solicitante ou módulo..."
+              placeholder="Buscar por protocolo (SUP-...), título, solicitante ou módulo..."
               aria-label="Buscar chamados no Help Desk"
               className="h-11 w-full rounded-xl border border-[#D6DCC8] bg-[#FDFDF9] pl-10 pr-4 text-sm text-[#1E2B22] placeholder:text-[#5E6B60]/70 focus:border-[#2D6A45] focus:outline-none focus:ring-2 focus:ring-[#2D6A45]/20"
             />
