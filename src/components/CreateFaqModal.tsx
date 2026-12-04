@@ -14,6 +14,7 @@ import {
   PROBLEM_FIELDS,
   ProblemField,
 } from '../types/faq';
+import { ACCEPTED_IMAGE_TYPES } from '../lib/imageUpload';
 import { useSeverityQuiz } from '../state/useSeverityQuiz';
 import { SeverityQuiz } from './severity/SeverityQuiz';
 
@@ -23,9 +24,6 @@ interface CreateFaqModalProps {
   // Devolve true quando o servidor aceitou; só então o formulário limpa e fecha.
   onSubmit: (input: NewFaqInput) => Promise<boolean>;
 }
-
-// Mesma lista aceita pelo servidor (AttachmentContentTypes.cs).
-const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export const CreateFaqModal: React.FC<CreateFaqModalProps> = ({
   isOpen,

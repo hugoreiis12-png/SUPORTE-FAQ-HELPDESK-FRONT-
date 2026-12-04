@@ -5,6 +5,7 @@ import { CreateFaqModal } from '../components/CreateFaqModal';
 import { FaqFilterBar } from '../components/faq/FaqFilterBar';
 import { FaqHeroSection } from '../components/faq/FaqHeroSection';
 import { FaqListSection } from '../components/faq/FaqListSection';
+import { ProfileCompletionBanner } from '../components/faq/ProfileCompletionBanner';
 import { AppFooter } from '../components/shell/AppFooter';
 import { AppHeader } from '../components/shell/AppHeader';
 import { DataStateBanner } from '../components/shell/DataStateBanner';
@@ -12,6 +13,7 @@ import { ImageLightbox, LightboxImage } from '../components/shell/ImageLightbox'
 import { ProfileModal } from '../components/shell/ProfileModal';
 import { SessionGate } from '../components/shell/SessionGate';
 import { ToastBanner } from '../components/shell/ToastBanner';
+import { isProfileComplete } from '../lib/profileValidation';
 import { NewFaqInput } from '../types/faq';
 import { useFaqFilters } from '../state/useFaqFilters';
 import { useFaqs } from '../state/useFaqs';
@@ -37,6 +39,7 @@ export function FaqScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [profileStartsEditing, setProfileStartsEditing] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
 
   if (session.state.status !== 'ready') {
@@ -45,6 +48,22 @@ export function FaqScreen() {
 
   const { user } = session.state;
   const activeId = selectedId ?? store.faqs[0]?.id ?? null;
+  const profileComplete = isProfileComplete({ name: user.name, phone: user.phone });
+
+  const openProfile = (editing: boolean) => {
+    setProfileStartsEditing(editing);
+    setIsProfileOpen(true);
+  };
+
+  // A dúvida abre um chamado que avisa o solicitante pelo celular: sem cadastro completo, ela não é registrada.
+  const requestCreate = () => {
+    if (!profileComplete) {
+      toast.notify('Complete seu cadastro (nome e celular) antes de registrar uma dúvida.');
+      openProfile(true);
+      return;
+    }
+    setIsCreateOpen(true);
+  };
 
   const handleCreate = async (input: NewFaqInput): Promise<boolean> => {
     const created = await store.createFaq(input);
@@ -76,19 +95,20 @@ export function FaqScreen() {
             label: 'Não encontrou sua resposta?',
             compactLabel: 'Nova dúvida',
             icon: <HelpCircle className="h-4 w-4" />,
-            onClick: () => setIsCreateOpen(true),
+            onClick: requestCreate,
           }}
           user={user}
-          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenProfile={() => openProfile(false)}
         />
 
         {toast.message && <ToastBanner message={toast.message} onClose={toast.dismiss} />}
 
         <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+          {!profileComplete && <ProfileCompletionBanner onComplete={() => openProfile(true)} />}
           <FaqHeroSection
             searchQuery={filters.searchQuery}
             onSearchChange={filters.setSearchQuery}
-            onCreate={() => setIsCreateOpen(true)}
+            onCreate={requestCreate}
             faqCount={store.faqs.length}
             resolvedCount={filters.counts['Resolvido'] ?? 0}
             openCount={(filters.counts['Pendente'] ?? 0) + (filters.counts['Em Análise'] ?? 0)}
@@ -101,9 +121,11 @@ export function FaqScreen() {
           />
           <FaqFilterBar
             resolutionFilter={filters.resolutionFilter}
+            codeQuery={filters.codeQuery}
             counts={filters.counts}
             hasActiveFilters={filters.hasActiveFilters}
             onSelect={filters.setResolutionFilter}
+            onCodeChange={filters.setCodeQuery}
             onClear={filters.clearFilters}
           />
           <FaqListSection
@@ -118,7 +140,7 @@ export function FaqScreen() {
             onOpenImage={(url, title) => setLightbox({ url, title })}
             onToggleShowAll={() => filters.setShowAll((prev) => !prev)}
             onClearFilters={filters.clearFilters}
-            onCreate={() => setIsCreateOpen(true)}
+            onCreate={requestCreate}
           />
         </main>
 
@@ -136,6 +158,8 @@ export function FaqScreen() {
             onLogout={profile.logout}
             onPhotoSelected={profile.uploadPhoto}
             onRemovePhoto={profile.removePhoto}
+            onSaveProfile={profile.saveProfile}
+            startEditing={profileStartsEditing}
           />
         )}
         {lightbox && <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />}

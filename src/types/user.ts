@@ -4,6 +4,8 @@ export interface UserProfile {
   name: string;
   email: string;
   unit: string;
+  // Celular cadastrado no Bubble; vazio quando não há. Sem ele o aviso por WhatsApp não sai.
+  phone: string;
   isSupportAgent: boolean;
   photoUrl?: string;
 }

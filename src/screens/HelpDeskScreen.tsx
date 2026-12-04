@@ -43,7 +43,7 @@ export function HelpDeskScreen() {
   }
   if (!session.state.user.isSupportAgent) {
     return (
-      <AccessDeniedNotice badge={GATE_BADGE} message="O Help Desk é exclusivo para administradores." />
+      <AccessDeniedNotice badge={GATE_BADGE} message="O Help Desk é restrito à equipe de suporte." />
     );
   }
 
@@ -108,7 +108,7 @@ export function HelpDeskScreen() {
               onSelectTicket={setSelectedTicketId}
               onUpdateTicketStatus={(id, status) => void store.updateTicketStatus(id, status)}
               onAddMessage={(id, message, internal) => void store.addMessage(id, message, internal)}
-              onResolveAndSyncFaq={(id, summary, status) => void store.resolveAndSyncFaq(id, summary, status)}
+              onResolveAndSyncFaq={store.resolveAndSyncFaq}
               onOpenImage={(url, title) => setLightbox({ url, title })}
             />
             <AppFooter description="Atendimento Help Desk" />
@@ -122,6 +122,7 @@ export function HelpDeskScreen() {
             onLogout={profile.logout}
             onPhotoSelected={profile.uploadPhoto}
             onRemovePhoto={profile.removePhoto}
+            onSaveProfile={profile.saveProfile}
           />
         )}
         {lightbox && <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />}

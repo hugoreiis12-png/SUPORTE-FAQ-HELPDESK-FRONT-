@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { MeDto } from '../api/dto';
 import { isPreview, previewUser } from '../api/hostConfig';
 import { messageOf } from '../api/http';
-import { getMe } from '../api/sessionApi';
+import { getMe, updateProfile } from '../api/sessionApi';
+import { ProfileDraft } from '../lib/profileValidation';
 import { UserProfile } from '../types/user';
-import { startSessionBridge } from './sessionBridge';
+import { acceptSessionToken, startSessionBridge } from './sessionBridge';
 
 export type SessionState =
   | { status: 'connecting' }
@@ -38,12 +39,14 @@ async function loadUser(): Promise<MeDto> {
   return getMe();
 }
 
+// Sem nome cadastrado o campo fica vazio (nunca o código interno do usuário); a tela pede o cadastro.
 function toProfile(me: MeDto): UserProfile {
   return {
     id: me.userId,
-    name: me.name ?? me.userId,
+    name: me.name?.trim() ?? '',
     email: me.email ?? '',
     unit: me.unit ?? '',
+    phone: me.phone ?? '',
     isSupportAgent: me.isSupportAgent,
     photoUrl: readPhoto(me.userId),
   };
@@ -73,7 +76,15 @@ export function useSession() {
     });
   }, []);
 
-  return { state, retry: connect, setPhoto };
+  // Grava nome e celular no cadastro; o token novo já vale para as próximas chamadas.
+  const saveProfile = useCallback(async (draft: ProfileDraft) => {
+    const issued = await updateProfile(draft.name.trim(), draft.phone);
+    acceptSessionToken(issued.token);
+    const me = await getMe();
+    setState((prev) => (prev.status === 'ready' ? { status: 'ready', user: { ...toProfile(me), photoUrl: prev.user.photoUrl } } : prev));
+  }, []);
+
+  return { state, retry: connect, setPhoto, saveProfile };
 }
 
 export type Session = ReturnType<typeof useSession>;

@@ -30,10 +30,15 @@ function imageFields(image: AttachmentLinkDto | null, code: string) {
   return image ? { imageUrl: image.url, imageName: `Anexo ${code}` } : {};
 }
 
+function resolutionImageFields(image: AttachmentLinkDto | null, code: string) {
+  return image ? { resolutionImageUrl: image.url, resolutionImageName: `Resolução ${code}` } : {};
+}
+
 export function toFaqItem(dto: FaqDto): FaqItem {
   return {
     id: dto.id,
     code: dto.code,
+    ticketCode: dto.ticketCode,
     title: dto.title,
     problemDescription: dto.problemDescription,
     problemField: dto.problemField as ProblemField,
@@ -46,6 +51,7 @@ export function toFaqItem(dto: FaqDto): FaqItem {
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
     ...imageFields(dto.image, dto.ticketCode),
+    ...resolutionImageFields(dto.resolutionImage, dto.code),
   };
 }
 

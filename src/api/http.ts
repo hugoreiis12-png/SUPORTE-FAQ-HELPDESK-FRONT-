@@ -74,6 +74,10 @@ export function postJson<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
+export function putJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: 'PUT', body: JSON.stringify(body) });
+}
+
 // O upload usa a URL assinada devolvida pela API: a assinatura é a autorização, sem Bearer.
 export async function uploadSigned(uploadUrl: string, file: File): Promise<void> {
   const response = await fetch(uploadUrl, {

@@ -40,7 +40,7 @@ export async function createFaq(input: NewFaqInput, idempotencyKey: string): Pro
   const created = await postJson<FaqDto>('/api/v1/faqs', { ...fields, idempotencyKey });
   if (!imageFile) return { faq: created, imageError: null };
   try {
-    await attachImage(created.ticketId, imageFile);
+    await uploadTicketImage(created.ticketId, imageFile);
   } catch (failure) {
     return { faq: created, imageError: messageOf(failure) };
   }
@@ -51,13 +51,15 @@ export function toggleUpvote(faqId: string): Promise<UpvoteDto> {
   return postJson<UpvoteDto>(`/api/v1/faqs/${encodeURIComponent(faqId)}/upvote`);
 }
 
-async function attachImage(ticketId: string, file: File): Promise<void> {
+// Serve ao solicitante (imagem do problema) e ao agente (imagem da resolução). Devolve o id do anexo.
+export async function uploadTicketImage(ticketId: string, file: File): Promise<string> {
   const upload = await postJson<AttachmentUploadDto>(`/api/v1/tickets/${encodeURIComponent(ticketId)}/attachments`, {
     fileName: file.name,
     contentType: file.type || 'application/octet-stream',
     sizeBytes: file.size,
   });
   await uploadWithRetry(upload.uploadUrl, file);
+  return upload.attachmentId;
 }
 
 // O link assinado vale alguns minutos: repetir nele não cria outro anexo.

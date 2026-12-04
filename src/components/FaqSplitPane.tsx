@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { FaqItem, ResolutionStatus } from '../types/faq';
 import { Reactions, Reaction, ReactionOption } from './ui/reactions';
+import { ResolutionImagePreview } from './faq/ResolutionImagePreview';
 
 const FAQ_REACTION_OPTIONS: ReactionOption[] = [
   {
@@ -324,6 +325,18 @@ export const FaqSplitPane: React.FC<FaqSplitPaneProps> = ({
                 {activeItem.resolutionText}
               </p>
             </div>
+
+            {activeItem.resolutionImageUrl && (
+              <div className="mt-5">
+                <ResolutionImagePreview
+                  url={activeItem.resolutionImageUrl}
+                  name={activeItem.resolutionImageName ?? ''}
+                  title={activeItem.title}
+                  heightClass="h-44"
+                  onOpen={onOpenImage}
+                />
+              </div>
+            )}
 
             {/* Attached Visual Evidence (if present) */}
             {activeItem.imageUrl && (

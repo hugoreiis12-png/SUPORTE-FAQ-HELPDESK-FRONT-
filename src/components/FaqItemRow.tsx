@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ResolutionImagePreview } from './faq/ResolutionImagePreview';
 import {
   ChevronDown,
   CheckCircle2,
@@ -211,6 +212,18 @@ export const FaqItemRow: React.FC<FaqItemRowProps> = ({
                     </button>
                   )}
                 </div>
+
+                {item.resolutionImageUrl && !isEditingResolution && (
+                  <div className="mt-3">
+                    <ResolutionImagePreview
+                      url={item.resolutionImageUrl}
+                      name={item.resolutionImageName ?? ''}
+                      title={item.title}
+                      heightClass="h-32"
+                      onOpen={onOpenImage}
+                    />
+                  </div>
+                )}
 
                 {!isEditingResolution ? (
                   <p className="mt-2 text-sm leading-relaxed text-[#1E2B22]">

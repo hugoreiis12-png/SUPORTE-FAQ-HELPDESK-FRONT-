@@ -59,6 +59,7 @@ export function previewUser(): MeDto {
     name: user.name || 'Usuário Comprove',
     email: user.email ?? null,
     unit: user.unit ?? null,
+    phone: null,
     roles: [],
     isSupportAgent: host.COMPROVE_ADMIN === PREVIEW_ADMIN_VALUE,
   };

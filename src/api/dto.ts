@@ -36,6 +36,7 @@ export interface FaqDto {
   createdAt: string;
   updatedAt: string;
   image: AttachmentLinkDto | null;
+  resolutionImage: AttachmentLinkDto | null;
 }
 
 export interface SupportMessageDto {
@@ -86,6 +87,11 @@ export interface AttachmentUploadDto {
   expiresAt: string;
 }
 
+export interface SessionTokenDto {
+  token: string;
+  expiresInSeconds: number;
+}
+
 export interface MeDto {
   userId: string;
   tenantId: string;
@@ -94,4 +100,5 @@ export interface MeDto {
   unit: string | null;
   roles: string[];
   isSupportAgent: boolean;
+  phone: string | null;
 }

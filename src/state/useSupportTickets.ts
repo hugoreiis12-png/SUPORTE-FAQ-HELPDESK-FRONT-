@@ -1,4 +1,5 @@
 import { messageOf } from '../api/http';
+import { uploadTicketImage } from '../api/faqApi';
 import {
   addTicketMessage,
   changeTicketStatus,
@@ -18,7 +19,12 @@ export interface SupportTicketStore {
   reload: () => Promise<void>;
   updateTicketStatus: (ticketId: string, status: TicketStatus) => Promise<void>;
   addMessage: (ticketId: string, message: string, isInternalNote: boolean) => Promise<void>;
-  resolveAndSyncFaq: (ticketId: string, summary: string, faqStatus: ResolutionStatus) => Promise<void>;
+  resolveAndSyncFaq: (
+    ticketId: string,
+    summary: string,
+    faqStatus: ResolutionStatus,
+    imageFile?: File
+  ) => Promise<boolean>;
 }
 
 const NO_TICKETS: HelpDeskTicket[] = [];
@@ -55,15 +61,24 @@ export function useSupportTickets(enabled: boolean, notify: Notify): SupportTick
     notify(isInternalNote ? 'Nota interna registrada no chamado.' : 'Resposta enviada ao solicitante.');
   };
 
-  const resolveAndSyncFaq = async (ticketId: string, summary: string, faqStatus: ResolutionStatus) => {
+  // A imagem (opcional) sobe antes; se falhar, nada é publicado e o formulário continua preenchido.
+  const resolveAndSyncFaq = async (
+    ticketId: string,
+    summary: string,
+    faqStatus: ResolutionStatus,
+    imageFile?: File
+  ): Promise<boolean> => {
     const key = idempotency.keyFor({ ticketId, summary, faqStatus });
     try {
-      const updated = await publishResolution(ticketId, summary, faqStatus, key);
+      const resolutionAttachmentId = imageFile ? await uploadTicketImage(ticketId, imageFile) : undefined;
+      const updated = await publishResolution(ticketId, summary, faqStatus, key, resolutionAttachmentId);
       idempotency.release(key);
       remote.setData((prev) => prev?.map((ticket) => (ticket.id === ticketId ? updated : ticket)) ?? prev);
       notify(`${updated.ticketCode} atualizado e sincronizado com ${updated.linkedFaqCode ?? 'o FAQ'}.`);
+      return true;
     } catch (failure) {
       notify(`Não foi possível publicar a resolução: ${messageOf(failure)}`);
+      return false;
     }
   };
 

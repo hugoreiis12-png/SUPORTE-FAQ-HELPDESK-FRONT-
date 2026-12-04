@@ -25,13 +25,32 @@
     setTimeout(function () { button.click(); }, 50);
   }
 
+  function clearStoredSession() {
+    try { window.sessionStorage.removeItem('comprove.helpdesk.session.v1'); } catch (error) {}
+  }
+
+  function goToLogin() {
+    clearStoredSession();
+    var logout = document.getElementById('comprove-logout-btn');
+    if (logout) {
+      logout.click();
+      return;
+    }
+    navigate('index');
+  }
+
   // O front repete o pedido a cada segundo: só uma sessão é criada por vez.
   window.addEventListener('message', function (event) {
     if (event.origin !== window.location.origin) return;
     var type = (event.data || {}).type;
     if (type === 'helpdesk:logout') {
+      clearStoredSession();
       var logout = document.getElementById('comprove-logout-btn');
       if (logout) logout.click();
+      return;
+    }
+    if (type === 'helpdesk:session-expired') {
+      goToLogin();
       return;
     }
     if (type === 'helpdesk:navigate') {
@@ -41,22 +60,27 @@
     if (type !== 'helpdesk:ready' && type !== 'helpdesk:token-request') return;
     var button = document.getElementById('comprove-session-btn');
     if (pending || !button) return;
+    // Sem cpf na URL o workflow não acha o cadastro: recusa aqui, sem criar HelpDeskSessao vazia.
+    if (!new URLSearchParams(window.location.search).get('cpf')) {
+      event.source.postMessage({ type: 'helpdesk:session-denied', reason: 'sem-cadastro' }, window.location.origin);
+      return;
+    }
     pending = { target: event.source, timer: setTimeout(function () { pending = null; }, TIMEOUT_MS) };
     button.click();
   });
 
   function finish(request) { clearTimeout(request.timer); pending = null; }
 
-  // Sem usuário logado no Bubble (o workflow não cria a sessão) ou sessão recusada: o front avisa na hora.
-  function deny(request) {
-    request.target.postMessage({ type: 'helpdesk:session-denied' }, window.location.origin);
+  // O motivo ('sem-login' | 'sem-cadastro') vai para a tela explicar. Não desloga o Bubble.
+  function deny(request, reason) {
+    request.target.postMessage({ type: 'helpdesk:session-denied', reason: reason }, window.location.origin);
     finish(request);
   }
 
   window.comproveSessionCreated = function (sessionId) {
     var request = pending;
     if (!request) return;
-    if (!sessionId) return deny(request);
+    if (!sessionId) return deny(request, 'sem-login');
     fetch(window.COMPROVE_CONFIG.apiUrl.replace(/\/$/, '') + '/api/v1/auth/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -68,8 +92,9 @@
         finish(request);
       })
       .catch(function (error) {
-        console.error('[comprove] sessão recusada', error);
-        if (error === 401) return deny(request);
+        console.error('[comprove] sessão não confirmada', error);
+        if (error === 401) return deny(request, 'sem-cadastro');
+        request.target.postMessage({ type: 'helpdesk:session-unavailable' }, window.location.origin);
         finish(request);
       });
   };

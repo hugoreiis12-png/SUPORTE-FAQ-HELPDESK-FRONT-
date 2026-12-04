@@ -1,3 +1,4 @@
+import { ProfileDraft } from '../lib/profileValidation';
 import { notifyHostLogout } from './sessionBridge';
 import { Session } from './useSession';
 import { Notify } from './useToast';
@@ -29,5 +30,11 @@ export function useProfileActions(session: Session, notify: Notify) {
 
   const removePhoto = () => session.setPhoto(undefined);
 
-  return { logout, uploadPhoto, removePhoto };
+  // Erros voltam para o formulário (ele mostra a mensagem); aqui só o aviso de sucesso.
+  const saveProfile = async (draft: ProfileDraft) => {
+    await session.saveProfile(draft);
+    notify('Cadastro atualizado. Nome e celular passam a valer nos próximos chamados e avisos.');
+  };
+
+  return { logout, uploadPhoto, removePhoto, saveProfile };
 }

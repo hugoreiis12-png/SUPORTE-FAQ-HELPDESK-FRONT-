@@ -44,17 +44,20 @@ export async function addTicketMessage(ticketId: string, body: string, isInterna
   });
 }
 
+// resolutionAttachmentId: imagem opcional já enviada ao chamado (uploadTicketImage).
 export async function publishResolution(
   ticketId: string,
   resolutionSummary: string,
   faqStatus: ResolutionStatus,
-  idempotencyKey: string
+  idempotencyKey: string,
+  resolutionAttachmentId?: string
 ): Promise<HelpDeskTicket> {
   await confirmSession();
   const dto = await postJson<SupportTicketDto>(`/api/v1/support/tickets/${encodeURIComponent(ticketId)}/resolution`, {
     resolutionSummary,
     faqStatus,
     idempotencyKey,
+    resolutionAttachmentId: resolutionAttachmentId ?? null,
   });
   return toHelpDeskTicket(dto);
 }

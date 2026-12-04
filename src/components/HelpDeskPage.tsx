@@ -34,6 +34,7 @@ import {
   TicketStatus,
 } from '../types/helpdesk';
 import { NumberTicker } from './ui/number-ticker-06';
+import { ACCEPTED_IMAGE_TYPES } from '../lib/imageUpload';
 
 interface HelpDeskPageProps {
   tickets: HelpDeskTicket[];
@@ -48,8 +49,9 @@ interface HelpDeskPageProps {
   onResolveAndSyncFaq: (
     ticketId: string,
     resolutionSummary: string,
-    faqStatus: ResolutionStatus
-  ) => void;
+    faqStatus: ResolutionStatus,
+    imageFile?: File
+  ) => Promise<boolean>;
   onOpenImage: (url: string, title: string) => void;
 }
 
@@ -169,6 +171,7 @@ export const HelpDeskPage: React.FC<HelpDeskPageProps> = ({
 
   const [resolutionDraft, setResolutionDraft] = useState('');
   const [faqTargetStatus, setFaqTargetStatus] = useState<ResolutionStatus>('Resolvido');
+  const [resolutionImage, setResolutionImage] = useState<File | null>(null);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { Todos: tickets.length };
@@ -247,10 +250,21 @@ export const HelpDeskPage: React.FC<HelpDeskPageProps> = ({
     setReplyText('');
   };
 
-  const handlePublishResolution = (e: React.FormEvent) => {
+  const handlePublishResolution = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTicket || !resolutionDraft.trim()) return;
-    onResolveAndSyncFaq(activeTicket.id, resolutionDraft.trim(), faqTargetStatus);
+    const published = await onResolveAndSyncFaq(
+      activeTicket.id,
+      resolutionDraft.trim(),
+      faqTargetStatus,
+      resolutionImage ?? undefined
+    );
+    if (published) setResolutionImage(null);
+  };
+
+  const handleResolutionImage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setResolutionImage(event.target.files?.[0] ?? null);
+    event.target.value = '';
   };
 
   return (
@@ -930,6 +944,39 @@ export const HelpDeskPage: React.FC<HelpDeskPageProps> = ({
                                   className="mt-1 w-full rounded-lg border border-[#D6DCC8] bg-white px-3 py-2 text-xs leading-relaxed text-[#1E2B22] focus:border-[#2D6A45] focus:outline-none"
                                 />
                               </div>
+                            </div>
+
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                              <label
+                                htmlFor="faq-sync-image"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D6DCC8] bg-white px-3 py-1.5 text-xs font-medium text-[#1E2B22] hover:border-[#2D6A45] hover:text-[#2D6A45]"
+                              >
+                                <ImageIcon className="h-3.5 w-3.5" />
+                                Anexar imagem (opcional)
+                              </label>
+                              <input
+                                id="faq-sync-image"
+                                type="file"
+                                accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                                onChange={handleResolutionImage}
+                                className="sr-only"
+                              />
+                              {resolutionImage ? (
+                                <span className="inline-flex items-center gap-2 text-xs text-[#5E6B60]">
+                                  <span className="max-w-[220px] truncate">{resolutionImage.name}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setResolutionImage(null)}
+                                    className="font-medium text-[#DC2626] hover:underline"
+                                  >
+                                    Remover
+                                  </button>
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-[#5E6B60]">
+                                  PNG, JPG, WebP ou GIF. Aparece também na resolução do FAQ.
+                                </span>
+                              )}
                             </div>
 
                             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

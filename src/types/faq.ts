@@ -13,7 +13,13 @@ export type BugType =
   | 'Lentidão / Performance'
   | 'Erro de Permissão / Acesso'
   | 'Falha em Planilha / NF-e'
-  | 'Dúvida Operacional';
+  | 'Dúvida Operacional'
+  | 'Erro ao Salvar / Gravar Dados'
+  | 'Falha de Notificação / WhatsApp'
+  | 'Erro de Login / Autenticação'
+  | 'Falha de Impressão / Exportação'
+  | 'Dado Ausente ou Duplicado'
+  | 'Outro (descrever no detalhe)';
 
 export type ProblemField =
   | 'Pedidos do Campo'
@@ -23,7 +29,12 @@ export type ProblemField =
   | 'Rastreamento / SAC'
   | 'App Mobile Offline'
   | 'Cadastro & Permissões'
-  | 'Importação Excel / Planilhas';
+  | 'Importação Excel / Planilhas'
+  | 'Faturamento & Financeiro'
+  | 'Estoque & Produtos'
+  | 'Notificações & WhatsApp'
+  | 'Relatórios & Painéis'
+  | 'Outro / Não sei classificar';
 
 // Níveis enviados ao servidor; os pesos e a severidade são calculados lá (ADR-012).
 export type ScopeLevel = 'Alto' | 'Medio' | 'Baixo';
@@ -72,6 +83,7 @@ export interface SeverityDiagnosticBreakdown {
 export interface FaqItem {
   id: string;
   code: string;
+  ticketCode: string;
   title: string;
   problemDescription: string;
   problemField: ProblemField;
@@ -85,6 +97,9 @@ export interface FaqItem {
   updatedAt: string;
   imageUrl?: string;
   imageName?: string;
+  // Imagem anexada pelo Help Desk junto da resolução oficial.
+  resolutionImageUrl?: string;
+  resolutionImageName?: string;
 }
 
 export const PROBLEM_FIELDS: ProblemField[] = [
@@ -96,6 +111,11 @@ export const PROBLEM_FIELDS: ProblemField[] = [
   'App Mobile Offline',
   'Cadastro & Permissões',
   'Importação Excel / Planilhas',
+  'Faturamento & Financeiro',
+  'Estoque & Produtos',
+  'Notificações & WhatsApp',
+  'Relatórios & Painéis',
+  'Outro / Não sei classificar',
 ];
 
 export const BUG_TYPES: BugType[] = [
@@ -106,6 +126,12 @@ export const BUG_TYPES: BugType[] = [
   'Erro de Permissão / Acesso',
   'Falha em Planilha / NF-e',
   'Dúvida Operacional',
+  'Erro ao Salvar / Gravar Dados',
+  'Falha de Notificação / WhatsApp',
+  'Erro de Login / Autenticação',
+  'Falha de Impressão / Exportação',
+  'Dado Ausente ou Duplicado',
+  'Outro (descrever no detalhe)',
 ];
 
 export const RESOLUTION_STATUSES: ResolutionStatus[] = [

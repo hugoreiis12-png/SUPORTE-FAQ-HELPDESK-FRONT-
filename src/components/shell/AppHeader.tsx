@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { Camera, User } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { UserProfile } from '../../types/user';
 import { BrandLogo } from './BrandLogo';
+import { UserAvatar } from './UserAvatar';
+import { UserIdentity } from './UserIdentity';
 
 export interface HeaderNavItem {
   label: string;
@@ -104,11 +106,7 @@ export function AppHeader({
             aria-label="Perfil do usuário e foto"
             className="group relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D6DCC8] bg-[#EDF3EE] text-[#2D6A45] transition-colors hover:border-[#2D6A45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2D6A45]"
           >
-            {user.photoUrl ? (
-              <img src={user.photoUrl} alt={user.name} className="h-full w-full object-cover" />
-            ) : (
-              <User className="h-5 w-5" />
-            )}
+            <UserAvatar user={user} iconClass="h-5 w-5" initialsClass="text-sm" />
             <span
               aria-hidden="true"
               className="absolute inset-0 flex items-center justify-center bg-[#11140d]/45 text-white opacity-0 transition-opacity group-hover:opacity-100"
@@ -117,6 +115,10 @@ export function AppHeader({
             </span>
           </button>
         </div>
+      </div>
+
+      <div className={`mx-auto flex ${maxWidthClass} justify-end px-4 pb-2 sm:px-6`}>
+        <UserIdentity user={user} />
       </div>
     </header>
   );
